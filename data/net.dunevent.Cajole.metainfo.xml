@@ -42,6 +42,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.1.9" date="2026-12-24">
+      <description>
+        <p>Removed the individual developer credit from the About window.</p>
+      </description>
+    </release>
     <release version="0.1.8" date="2026-11-25">
       <description>
         <p>The desktop's background apps list now shows your next alarm, such as "Next alarm Work, tomorrow at 6:30 AM".</p>

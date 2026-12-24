@@ -1,3 +1,9 @@
+cajole (0.1.9-1) unstable; urgency=medium
+
+  * Remove the individual developer credit from the About window.
+
+ -- AJ Dunevent <aj@dunevent.net>  Thu, 24 Dec 2026 00:00:00 +0000
+
 cajole (0.1.8-1) unstable; urgency=medium
 
   * Show the next alarm as the Background portal status message.

@@ -3908,7 +3908,6 @@ fn show_about_dialog(parent: &adw::ApplicationWindow) {
         .application_icon("net.dunevent.Cajole")
         .version(env!("CARGO_PKG_VERSION"))
         .developer_name("Cajole contributors")
-        .developers(["AJ Dunevent"])
         .copyright("\u{a9} 2026 Cajole contributors")
         .license_type(gtk4::License::Gpl30)
         .comments("A gentle, mobile-first alarm clock for GTK4/libadwaita Linux phones.")

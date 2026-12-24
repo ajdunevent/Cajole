@@ -1,8 +1,8 @@
 [package]
 name = "cajole"
-version = "0.1.8"
+version = "0.1.9"
 edition = "2021"
-authors = ["AJ Dunevent"]
+authors = ["Cajole contributors"]
 license = "GPL-3.0-or-later"
 description = "Gentle, mobile-first alarm clock for GTK4/libadwaita Linux phones."
 
