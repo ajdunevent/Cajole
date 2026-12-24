@@ -2,3 +2,4 @@ target
 dist
 .flatpak
 .flatpak-builder
+/.no-sync
