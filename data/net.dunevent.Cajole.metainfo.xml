@@ -4,7 +4,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Cajole</name>
-  <summary>A gentle alarm clock for Phosh</summary>
+  <summary>A gentle, mobile-first alarm clock for GNOME and Phosh</summary>
   <developer id="net.dunevent">
     <name>Cajole contributors</name>
   </developer>
@@ -15,16 +15,16 @@
   <update_contact>aj@dunevent.net</update_contact>
   <description>
     <p>
-      Cajole is an alarm clock for GNOME-based Linux phones. Alarms ramp up
-      gradually through volume, vibration and screen glow, and can be
-      dismissed early from a notification before they ring.
+      Alarms can ramp up the volume, vibration, and screen brightness instead
+      of starting at full strength, and can be dismissed from a notification
+      before they ring.
     </p>
     <ul>
-      <li>GNOME Clocks-style time picker</li>
-      <li>Gentle wake ramps for volume, vibration and screen brightness</li>
-      <li>Early-dismissal notifications</li>
-      <li>Holiday Mode for pausing regular alarms and adding temporary ones</li>
-      <li>Downloadable sounds and custom sound files</li>
+      <li>Early-dismissal notification before an alarm rings</li>
+      <li>Gentle wake: volume, vibration, and screen brightness each ramp from a start level to an end level over a set time, or hold one level</li>
+      <li>Holiday Mode: pause regular alarms for a date range and add temporary alarms that delete themselves afterwards</li>
+      <li>Expansive library of downloadable alarm sounds and custom sound files</li>
+      <li>Per-alarm audio destination</li>
     </ul>
   </description>
   <screenshots>
@@ -39,6 +39,10 @@
     <screenshot>
       <caption>Editing an alarm</caption>
       <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/edit.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The ring screen in landscape</caption>
+      <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/ringing-landscape.png</image>
     </screenshot>
     <screenshot>
       <caption>Volume, vibration, and screen glow, each with its own ramp</caption>
@@ -68,6 +72,16 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.1.11" date="2026-12-25">
+      <description>
+        <ul>
+          <li>Snooze is now the highlighted button on the ring screen, since tapping it by accident is less risky</li>
+          <li>Snooze and Dismiss are twice as tall, with larger text</li>
+          <li>The ring screen fits in landscape, with the buttons side by side</li>
+          <li>Updated the app's description</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.10" date="2026-12-25">
       <description>
         <ul>
@@ -147,7 +161,7 @@
         <p>First release.</p>
         <ul>
           <li>A GNOME Clocks-style time picker and alarm list</li>
-          <li>Gentle wake: volume, vibration and screen brightness ramp up</li>
+          <li>Gentle wake: volume, vibration, and screen brightness ramp up</li>
           <li>Early-dismissal notifications before an alarm rings</li>
           <li>Holiday Mode for pausing regular alarms and adding temporary ones</li>
           <li>Downloadable alarm sounds and custom sound files</li>

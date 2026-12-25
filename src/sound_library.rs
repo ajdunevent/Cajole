@@ -261,7 +261,7 @@ impl SoundLibrary {
     ///   and `NOTICE` file (no contradicting per-file license found).
     /// - KDE Plasma (Ocean Sound Theme): CC-BY-SA-4.0, per the `.oga.license`
     ///   sidecar file next to the sound.
-    /// - KDE Plasma Mobile: CC0, CC-BY-4.0 and CC-BY-SA-4.0 sounds per the README
+    /// - KDE Plasma Mobile: CC0, CC-BY-4.0, and CC-BY-SA-4.0 sounds per the README
     ///   table (<https://invent.kde.org/plasma/plasma-mobile-sounds>) and its
     ///   `LICENSES/` directory. Only "Ringtone/Alarm" sounds are included, not
     ///   "Notification" ones. "Gentle" (CC-BY-4.0, Derek Lin) needs the same

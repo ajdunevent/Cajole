@@ -165,7 +165,7 @@ pub fn next_alarm_message(
 ///
 /// - Rounds up to the next whole minute first (`ceil_time_span(diff, MINUTE)`),
 ///   so 23.2 minutes does not read as "23 minutes".
-/// - Shows the largest unit that fits (days, hours or minutes), rounded to the
+/// - Shows the largest unit that fits (days, hours, or minutes), rounded to the
 ///   nearest whole number, with no compound breakdown. The app has no
 ///   localization infrastructure to match Clocks' ICU duration formatting.
 pub fn format_time_until(now: DateTime<Local>, target: DateTime<Local>) -> String {

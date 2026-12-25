@@ -15,7 +15,7 @@ use crate::{display, haptic};
 /// struct, so overlapping alarms do not share bookkeeping.
 ///
 /// Everything runs on the app's single `glib::MainContext`, like GTK,
-/// feedbackd, Mutter and MPRIS clients, without a second (`tokio`) runtime.
+/// feedbackd, Mutter, and MPRIS clients, without a second (`tokio`) runtime.
 pub struct RingSession {
     conn: gio::DBusConnection,
     // `None` if the alarm has no sound selected or playback could not be
@@ -234,7 +234,7 @@ impl RingSession {
         let watch_secs = (alarm.alarm_duration_minutes as u64 * 60) + 30;
 
         // `play_sound` off, or no sound chosen with it on (legacy data, or a
-        // deleted sound), means the alarm rings without sound; glow, vibration
+        // deleted sound), means the alarm rings without sound; glow, vibration,
         // and the notification still fire.
         let resolved_sound_file = if alarm.play_sound { alarm.sound_file.clone() } else { None };
         if alarm.play_sound && resolved_sound_file.is_none() {
@@ -411,7 +411,7 @@ impl RingSession {
     }
 
     /// Stops the alarm and restores what it changed: cancels in-flight ramps
-    /// and vibration, restores glow, power-save mode, volume, mute and default
+    /// and vibration, restores glow, power-save mode, volume, mute, and default
     /// sink (unloading the `AllSinks` combine-sink module), and resumes paused
     /// media players.
     pub async fn stop(self) -> anyhow::Result<()> {

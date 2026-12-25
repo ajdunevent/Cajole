@@ -40,7 +40,7 @@ pub async fn vibration_available(conn: &gio::DBusConnection) -> bool {
     is_running(conn).await
 }
 
-/// A running feedback event (sound, haptic or LED per the active feedbackd
+/// A running feedback event (sound, haptic, or LED per the active feedbackd
 /// theme), started through `fbcli`.
 ///
 /// Not used by `ring.rs`'s alarm pipeline: sound plays through

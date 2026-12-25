@@ -61,7 +61,7 @@ impl RepeatDays {
 }
 
 /// A specific audio route: a sink and, for hardware with several routes on one
-/// sink, a port on it (earpiece, speaker or wired headset on a phone's single
+/// sink, a port on it (earpiece, speaker, or wired headset on a phone's single
 /// hardware sink). `port: None` means the sink has no ports (Bluetooth, Null
 /// Output), not "no preference". Defined here because
 /// `AppSettings::backup_sink` shares its shape with the per-alarm data.
@@ -111,9 +111,9 @@ pub struct Alarm {
     pub repeat: RepeatDays,
     pub enabled: bool,
 
-    /// Whether volume, vibration and glow ramp from start percent to end
+    /// Whether volume, vibration, and glow ramp from start percent to end
     /// percent over `gentle_wake_duration_secs`, or hold one constant level.
-    /// Independent of `play_sound`, `vibration_enabled` and `glow_enabled`: a
+    /// Independent of `play_sound`, `vibration_enabled`, and `glow_enabled`: a
     /// master switch bundling them made constant-strength vibration impossible
     /// without ramping everything.
     pub gentle_wake_enabled: bool,

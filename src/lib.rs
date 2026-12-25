@@ -1,9 +1,9 @@
-//! Alarm model, scheduling, persistence and system integrations. Kept as
+//! Alarm model, scheduling, persistence, and system integrations. Kept as
 //! library modules so `cargo test` can exercise them without a GTK application
 //! or display.
 
 /// The application's D-Bus and desktop-entry identifier. Used by the GTK
-/// `Application`, `fbcli --app-id`, the Haptic `Vibrate` call and the
+/// `Application`, `fbcli --app-id`, the Haptic `Vibrate` call, and the
 /// autostart `.desktop` filename.
 pub const APP_ID: &str = "net.dunevent.Cajole";
 

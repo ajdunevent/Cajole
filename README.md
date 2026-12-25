@@ -1,34 +1,41 @@
+<p align="center">
+  <img src="data/icons/hicolor/scalable/apps/net.dunevent.Cajole.svg" width="128" alt="Cajole icon">
+</p>
+
 # Cajole
 
-A gentle alarm clock for Phosh and other GTK4/libadwaita Linux phones.
+A gentle, mobile-first alarm clock for GNOME and Phosh
 
-Alarms can ramp up through volume, vibration and screen brightness instead of
+Alarms can ramp up the volume, vibration, and screen brightness instead of
 starting at full strength, and can be dismissed from a notification before
-they ring. It is built with Rust, GTK4 and libadwaita, and is developed on a
-FuriLabs FLX1S running FuriOS.
+they ring.
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/alarms.png" height="600" alt="Alarms with their sound, vibration, glow, and gentle wake at a glance">
-  <img src="docs/screenshots/ringing.png" height="600" alt="The ring screen in dark mode">
-  <img src="docs/screenshots/edit.png" height="600" alt="Editing an alarm">
-  <img src="docs/screenshots/gentle-wake.png" height="600" alt="Volume, vibration, and screen glow, each with its own ramp">
-  <img src="docs/screenshots/holiday-mode.png" height="600" alt="Choosing which alarms Holiday Mode pauses">
-  <img src="docs/screenshots/sounds.png" height="600" alt="Downloading alarm sounds">
+  <img src="docs/screenshots/alarms.png" width="250" alt="Alarms with their sound, vibration, glow, and gentle wake at a glance">
+  <img src="docs/screenshots/ringing.png" width="250" alt="The ring screen in dark mode">
+  <img src="docs/screenshots/edit.png" width="250" alt="Editing an alarm">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/ringing-landscape.png" width="428" alt="The ring screen in landscape">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/gentle-wake.png" width="250" alt="Volume, vibration, and screen glow, each with its own ramp">
+  <img src="docs/screenshots/holiday-mode.png" width="250" alt="Choosing which alarms Holiday Mode pauses">
+  <img src="docs/screenshots/sounds.png" width="250" alt="Downloading alarm sounds">
 </p>
 
 ## Features
 
-- GNOME Clocks-style time picker and alarm list
-- Gentle wake: volume, vibration and screen brightness each ramp from a start
-  level to an end level over a set time, or hold one level
-- Four vibration patterns (Rapid Fire, Slow Roll, Heartbeat and Constant) with
-  an intensity setting
 - Early-dismissal notification before an alarm rings
+- Gentle wake: volume, vibration, and screen brightness each ramp from a start
+  level to an end level over a set time, or hold one level
 - Holiday Mode: pause regular alarms for a date range and add temporary
   alarms that delete themselves afterwards
-- Downloadable alarm sounds and custom sound files
+- Expansive library of downloadable alarm sounds and custom sound files
 - Per-alarm audio destination
 
 ## Install
@@ -65,22 +72,10 @@ Bugs and ideas are welcome in the [issue tracker](https://dev.dunevent.net/aj/Ca
 
 This project has relied extensively on AI-assisted development, primarily Anthropic's Claude (various models), under human direction and manual testing.
 
-### Contribution Profile
-
-```
-Phase                    Human █                  ░ AI
-───────────────────────────────────────────────────────
-Requirements & Scope      100% ████████████████████  0%
-Architecture & Design      70% ██████████████░░░░░░ 30%
-Implementation              5% █░░░░░░░░░░░░░░░░░░░ 95%
-Testing                    95% ███████████████████░  5%
-Documentation              30% ██████░░░░░░░░░░░░░░ 70%
-```
-
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
 Cajole bundles no sounds. The sound manager can download optional sounds from
-GNOME Clocks, the Android Open Source Project, KDE Ocean and KDE Plasma
-Mobile, each under its own license. GNOME Clocks also informed the design.
+GNOME Clocks, the Android Open Source Project, KDE Ocean, and KDE Plasma
+Mobile, each under its own license.

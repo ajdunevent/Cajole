@@ -60,7 +60,7 @@ pub struct CombinedSinkHandle {
 }
 
 impl SinkControl {
-    /// Snapshots the default sink's name, volume, mute state and active port
+    /// Snapshots the default sink's name, volume, mute state, and active port
     /// for restoring when the alarm stops.
     pub async fn snapshot() -> anyhow::Result<SinkState> {
         let sink_name = Self::default_sink_name().await?;
@@ -100,7 +100,7 @@ impl SinkControl {
         anyhow::bail!("sink '{sink}' not found in `pactl -f json list sinks` output")
     }
 
-    /// Restores everything `snapshot` captured: volume, mute and the active
+    /// Restores everything `snapshot` captured: volume, mute, and the active
     /// port, which undoes `force_speaker`'s port change when the alarm started
     /// on a different port of the same sink.
     pub async fn restore(state: &SinkState) -> anyhow::Result<()> {

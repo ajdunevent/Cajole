@@ -16,7 +16,7 @@ The `icons/` files are the symbolic icons on the alarm list's rows. See
 
 They are bundled through GResource instead of installed under `hicolor`,
 since only Cajole uses them. The app icon is the only icon installed under
-`hicolor`, because the shell, app grid and notifications must find it.
+`hicolor`, because the shell, app grid, and notifications must find it.
 
 The files use `fill="#222222"`. GTK recolors a symbolic icon loaded by icon
 name (`Gtk.Image.new_from_icon_name`) from its shape, so the fill value does

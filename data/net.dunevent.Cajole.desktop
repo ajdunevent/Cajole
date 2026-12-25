@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Cajole
-Comment=A gentle, mobile-first alarm clock
+Comment=A gentle, mobile-first alarm clock for GNOME and Phosh
 Exec=cajole
 Icon=net.dunevent.Cajole
 Terminal=false

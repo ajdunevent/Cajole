@@ -15,7 +15,7 @@ const APP_ID: &str = cajole::APP_ID;
 type RefreshFn = Rc<dyn Fn()>;
 
 /// Asks the scheduler to recheck and reschedule its wake timer, after anything
-/// that could change when it is next needed (an alarm saved, toggled, deleted
+/// that could change when it is next needed (an alarm saved, toggled, deleted,
 /// or dismissed early). Does nothing before the `SchedulerHandle` exists,
 /// which avoids unwrapping an `Option` at every call site.
 fn request_reschedule(scheduler_handle_cell: &Rc<RefCell<Option<scheduler::SchedulerHandle>>>) {
@@ -58,7 +58,7 @@ fn holiday_path() -> PathBuf {
 }
 
 /// Where custom sounds are copied when added, in the app's directory so
-/// moving, renaming or deleting the original cannot break an alarm.
+/// moving, renaming, or deleting the original cannot break an alarm.
 fn custom_sounds_dir() -> PathBuf {
     xdg_data_dir().join("cajole").join("sounds")
 }
@@ -235,7 +235,7 @@ fn launch_ui(ring: Option<Uuid>) {
 struct Backend;
 
 impl Backend {
-    /// Re-runs the schedule check after an alarm was saved, toggled or deleted.
+    /// Re-runs the schedule check after an alarm was saved, toggled, or deleted.
     fn request_reschedule(&self) {
         activate_remote_action(APP_ID, "check-schedule", None);
     }
@@ -319,7 +319,7 @@ fn sweep_holidays(path: &std::path::Path) {
     }
 }
 
-/// Builds the scheduler, the alarm notification actions and the wake-timer
+/// Builds the scheduler, the alarm notification actions, and the wake-timer
 /// hook, none of which need a window.
 fn build_background(app: &gio::Application) {
     let path = store_path();
@@ -833,7 +833,7 @@ fn show_ring(app: &adw::Application, ui: &Ui, alarm_id: Uuid) {
 }
 
 /// Sets up what the UI process needs before any window: the actions the
-/// background process calls, the capability probe and the Silent banner
+/// background process calls, the capability probe, and the Silent banner
 /// subscription.
 fn build_ui_core(app: &adw::Application) -> Ui {
     install_time_picker_css();
@@ -994,7 +994,7 @@ fn build_main_window(app: &adw::Application, ui: &Ui) -> adw::ApplicationWindow 
         .vexpand(true)
         .build();
 
-    // GNOME Clocks' empty state: a centered icon, headline and body text, and
+    // GNOME Clocks' empty state: a centered icon, headline, and body text, and
     // a pill-shaped "Add Alarm…" button.
     let empty_add_button = gtk4::Button::builder()
         .label("Add Alarm…")
@@ -1257,7 +1257,7 @@ fn build_main_window(app: &adw::Application, ui: &Ui) -> adw::ApplicationWindow 
 }
 
 /// Builds one alarm row as the main window shows it: a three-line layout
-/// (label, time, repeat summary), status badges and an inline enable switch
+/// (label, time, repeat summary), status badges, and an inline enable switch
 /// that writes to disk. `on_change` refreshes whatever view the caller owns
 /// after the switch or an edit. It is generic instead of calling
 /// `refresh_list_impl` so the row also works in the Holiday Mode wizard's page
@@ -1367,7 +1367,7 @@ fn build_alarm_row<W: IsA<gtk4::Window> + Clone + 'static>(
     if has_glow {
         add_badge("image-adjust-brightness-symbolic", "Screen glow");
     }
-    // No sound, vibration or glow: a plain warning icon, without the error
+    // No sound, vibration, or glow: a plain warning icon, without the error
     // styling of the edit form's "(None)" row, flagging that the alarm has
     // nothing to wake anyone with.
     if !has_sound && !has_vibration && !has_glow {
@@ -1601,8 +1601,8 @@ fn hour_24_from_form(displayed_hour: u32, is_pm: bool, use_12h: bool) -> u32 {
 /// glibc's `_NL_TIME_FIRST_WEEKDAY` langinfo item. The `libc` crate does not
 /// expose it (a glibc-internal locale extension), so the value comes from
 /// glibc's macro `_NL_ITEM(LC_TIME, 104)` = 131176, checked by compiling a C
-/// program against the system headers. A runtime check returned Sunday, Monday
-/// and Saturday for `en_US.UTF-8`, `de_DE.UTF-8` and `ar_EG.UTF-8`.
+/// program against the system headers. A runtime check returned Sunday, Monday,
+/// and Saturday for `en_US.UTF-8`, `de_DE.UTF-8`, and `ar_EG.UTF-8`.
 const NL_TIME_FIRST_WEEKDAY: libc::c_int = 131176;
 
 /// The effective first day of the week: the GNOME override if set, else the
@@ -1937,7 +1937,7 @@ fn build_time_picker(base_time: NaiveTime, use_12h: bool) -> TimePicker {
 }
 
 /// Stylesheet mirroring GNOME Clocks' `.clocks-alarm-setup-time`,
-/// `.clocks-ampm-toggle-button` and `.alarm-time` classes, so the ported
+/// `.clocks-ampm-toggle-button`, and `.alarm-time` classes, so the ported
 /// widgets are as prominent as the originals.
 const APP_CSS: &str = "
 .cajole-alarm-setup-time { font-size: 32pt; }
@@ -1945,6 +1945,7 @@ spinbutton.cajole-alarm-setup-time { min-width: 84px; }
 spinbutton.cajole-alarm-setup-time > button { min-height: 28px; border-left-width: 0; -gtk-icon-size: 24px; }
 .cajole-ampm-toggle { font-size: 18pt; }
 .cajole-alarm-time { font-size: 2.5em; font-weight: 300; }
+.cajole-ring-button { min-height: 68px; font-size: 16pt; }
 .cajole-child-row { background-image: image(alpha(@card_shade_color, 0.5)); }
 .cajole-child-row box.title { margin-left: 16px; }
 ";
@@ -2061,7 +2062,7 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     set_spin_row_numeric_input(&alarm_duration_row);
     general_group.add(&alarm_duration_row);
 
-    // Gentle Wake mode. Orthogonal to which of sound, vibration and glow are
+    // Gentle Wake mode. Orthogonal to which of sound, vibration, and glow are
     // enabled: it only controls whether an enabled one ramps (start percent to
     // end percent over the duration) or holds one constant level while the
     // alarm rings. The duration row stays because ramping needs it, and is
@@ -2093,7 +2094,7 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         .build();
 
     // The picker offers only sounds that have a local file ready to play. The
-    // gear button next to it adds, downloads or removes entries.
+    // gear button next to it adds, downloads, or removes entries.
     let sound_paths: Rc<RefCell<Vec<Option<String>>>> = Rc::new(RefCell::new(Vec::new()));
     let sound_row = adw::ComboRow::builder().title("Sound").build();
 
@@ -2161,7 +2162,7 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
                 .flatten();
 
             // "(None)" is always the first option: an explicit choice for an
-            // alarm that rings without sound (vibration, glow or notification
+            // alarm that rings without sound (vibration, glow, or notification
             // only).
             let mut labels: Vec<String> = vec!["(None)".to_string()];
             let mut paths: Vec<Option<String>> = vec![None];
@@ -2880,26 +2881,61 @@ fn show_ring_dialog(
     backend: Backend,
     ring_dialogs: RingDialogs,
 ) {
-    let snooze_button = gtk4::Button::builder().label("Snooze").css_classes(["pill"]).build();
+    let snooze_button = gtk4::Button::builder()
+        .label("Snooze")
+        .css_classes(["pill", "suggested-action", "cajole-ring-button"])
+        .hexpand(true)
+        .build();
     let dismiss_button = gtk4::Button::builder()
         .label("Dismiss")
-        .css_classes(["pill", "suggested-action"])
+        .css_classes(["pill", "cajole-ring-button"])
+        .hexpand(true)
         .build();
 
     let button_box = gtk4::Box::builder()
         .orientation(gtk4::Orientation::Vertical)
-        .spacing(36)
-        .margin_top(24)
-        .margin_start(12)
-        .margin_end(12)
+        .homogeneous(true)
+        .spacing(48)
         .build();
     button_box.append(&snooze_button);
     button_box.append(&dismiss_button);
+    let button_clamp = adw::Clamp::builder().maximum_size(480).child(&button_box).build();
 
-    let status = adw::StatusPage::builder()
-        .title(label)
+    let icon = gtk4::Image::builder()
         .icon_name("net.dunevent.Cajole-symbolic")
-        .child(&adw::Clamp::builder().maximum_size(480).child(&button_box).build())
+        .pixel_size(128)
+        .css_classes(["dim-label"])
+        .build();
+    let title = gtk4::Label::builder()
+        .label(label)
+        .wrap(true)
+        .wrap_mode(gtk4::pango::WrapMode::WordChar)
+        .justify(gtk4::Justification::Center)
+        .css_classes(["title-1"])
+        .build();
+    let header = gtk4::Box::builder()
+        .orientation(gtk4::Orientation::Vertical)
+        .spacing(36)
+        .halign(gtk4::Align::Center)
+        .build();
+    header.append(&icon);
+    header.append(&title);
+
+    let content = gtk4::Box::builder()
+        .orientation(gtk4::Orientation::Vertical)
+        .spacing(60)
+        .valign(gtk4::Align::Center)
+        .margin_top(36)
+        .margin_bottom(36)
+        .margin_start(24)
+        .margin_end(24)
+        .build();
+    content.append(&header);
+    content.append(&button_clamp);
+
+    let scroller = gtk4::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .child(&content)
         .build();
 
     // Registered with the application so the UI process stays alive while
@@ -2909,11 +2945,29 @@ fn show_ring_dialog(
         .modal(true)
         .default_width(360)
         .default_height(640)
-        .content(&status)
+        .width_request(280)
+        .height_request(200)
+        .content(&scroller)
         .build();
     if let Some(parent) = parent {
         dialog.set_transient_for(Some(parent));
     }
+
+    let landscape = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxHeight,
+        560.0,
+        adw::LengthUnit::Sp,
+    ));
+    let horizontal = gtk4::Orientation::Horizontal.to_value();
+    landscape.add_setter(&header, "orientation", Some(&horizontal));
+    landscape.add_setter(&header, "spacing", Some(&18i32.to_value()));
+    landscape.add_setter(&icon, "pixel-size", Some(&64i32.to_value()));
+    landscape.add_setter(&content, "spacing", Some(&24i32.to_value()));
+    landscape.add_setter(&button_box, "orientation", Some(&horizontal));
+    landscape.add_setter(&button_box, "spacing", Some(&24i32.to_value()));
+    landscape.add_setter(&button_clamp, "maximum-size", Some(&960i32.to_value()));
+    landscape.add_setter(&button_clamp, "tightening-threshold", Some(&960i32.to_value()));
+    dialog.add_breakpoint(landscape);
 
     ring_dialogs.borrow_mut().insert(alarm_id, dialog.clone());
 
@@ -2934,7 +2988,7 @@ fn show_ring_dialog(
 }
 
 /// PID of a running download, shared so Stop can kill it. `None` once the
-/// download has finished, failed or been cancelled.
+/// download has finished, failed, or been cancelled.
 type DownloadCancelHandle = std::sync::Arc<std::sync::Mutex<Option<u32>>>;
 
 /// Kills an in-flight download, if one is running under this handle. The
@@ -2955,7 +3009,7 @@ fn cancel_download(handle: &DownloadCancelHandle) {
 }
 
 /// Downloads `source_url` to `dest_path` on a background OS thread by shelling
-/// out to `curl`, as the app does for `pactl`, `fbcli` and `paplay`. curl uses
+/// out to `curl`, as the app does for `pactl`, `fbcli`, and `paplay`. curl uses
 /// the system trust store and needs no `openssl-sys`/`native-tls` build
 /// dependency. Being a subprocess, the download can be cancelled, see
 /// [`cancel_download`].
@@ -3008,7 +3062,7 @@ fn download_sound_async(
             }
 
             // `--fail` catches only HTTP-level errors. A captive portal, a
-            // misdirected redirect or an HTML error page served under a 200
+            // misdirected redirect, or an HTML error page served under a 200
             // status would pass it. Every catalog sound is FLAC (GNOME Clocks)
             // or Ogg (AOSP, KDE Ocean, KDE Plasma Mobile), and both start with
             // a known magic signature, so the file's header is checked
@@ -3933,7 +3987,7 @@ fn show_about_dialog(parent: &adw::ApplicationWindow) {
         .developer_name("Cajole contributors")
         .copyright("\u{a9} 2026 Cajole contributors")
         .license_type(gtk4::License::Gpl30)
-        .comments("A gentle, mobile-first alarm clock for GTK4/libadwaita Linux phones.")
+        .comments("A gentle, mobile-first alarm clock for GNOME and Phosh")
         .website("https://dev.dunevent.net/aj/Cajole")
         .issue_url("https://dev.dunevent.net/aj/Cajole/issues")
         .build();
@@ -4008,7 +4062,7 @@ fn perform_sound_removal(
     on_change();
 }
 
-/// The Sound Manager: add, preview, download and remove alarm sounds.
+/// The Sound Manager: add, preview, download, and remove alarm sounds.
 /// `on_change` is called after anything that could change the available
 /// sounds, so the alarm form's picker (if opened from one) can refresh its
 /// model.
@@ -4132,7 +4186,7 @@ fn show_sound_manager(
         .build();
 
     // `refresh` does a full rebuild and re-sort. It runs when the dialog
-    // opens, after adding a custom sound and after "Restore Defaults". Row
+    // opens, after adding a custom sound, and after "Restore Defaults". Row
     // actions (download, play/stop, remove) update their own row in place, so
     // a row does not move while being downloaded or played.
     let refresh: Rc<dyn Fn()> = {
@@ -4240,7 +4294,7 @@ fn show_sound_manager(
                 let row_state: Rc<Cell<RowPlayState>> = Rc::new(Cell::new(RowPlayState::Idle));
                 // Set while a download triggered by this row is in flight, so
                 // Stop during `Downloading` can kill the `curl` process.
-                // Cleared when the download finishes, fails or is cancelled.
+                // Cleared when the download finishes, fails, or is cancelled.
                 let download_cancel: Rc<RefCell<Option<DownloadCancelHandle>>> =
                     Rc::new(RefCell::new(None));
 
@@ -4733,7 +4787,7 @@ fn show_sound_manager(
 }
 
 /// Prompts for a label, lets the person pick a file, copies it into the app's
-/// sounds directory and registers it in the library.
+/// sounds directory, and registers it in the library.
 fn add_custom_sound(parent: &adw::Window, refresh: Rc<dyn Fn()>) {
     let file_dialog = gtk4::FileDialog::builder()
         .title("Choose a sound file")

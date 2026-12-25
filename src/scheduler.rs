@@ -50,7 +50,7 @@ pub enum SchedulerEvent {
     },
     /// A previously fired `UpcomingAlarm` for this alarm is no longer valid:
     /// the UI should withdraw its notification. Fired whenever the alarm stops
-    /// being upcoming (it rang, was disabled or deleted, was edited out of its
+    /// being upcoming (it rang, was disabled, was deleted, was edited out of its
     /// window, or the window was turned off). The poll loop re-evaluates every
     /// alarm each cycle, so one mechanism covers all of these.
     UpcomingAlarmCleared { alarm_id: Uuid },
