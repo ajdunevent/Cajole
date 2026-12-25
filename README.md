@@ -7,6 +7,17 @@ starting at full strength, and can be dismissed from a notification before
 they ring. It is built with Rust, GTK4 and libadwaita, and is developed on a
 FuriLabs FLX1S running FuriOS.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/alarms.png" height="600" alt="Alarms with their sound, vibration, glow, and gentle wake at a glance">
+  <img src="docs/screenshots/ringing.png" height="600" alt="The ring screen in dark mode">
+  <img src="docs/screenshots/edit.png" height="600" alt="Editing an alarm">
+  <img src="docs/screenshots/gentle-wake.png" height="600" alt="Volume, vibration, and screen glow, each with its own ramp">
+  <img src="docs/screenshots/holiday-mode.png" height="600" alt="Choosing which alarms Holiday Mode pauses">
+  <img src="docs/screenshots/sounds.png" height="600" alt="Downloading alarm sounds">
+</p>
+
 ## Features
 
 - GNOME Clocks-style time picker and alarm list
@@ -45,6 +56,10 @@ FuriLabs FLX1S running FuriOS.
 | `--talk-name=org.gnome.SessionManager` | Inhibiting idle while an alarm rings |
 | `--talk-name=org.gnome.SettingsDaemon.Power` | Automatic brightness |
 | `--talk-name=ca.desrt.dconf`, `--filesystem=xdg-run/dconf`, `--filesystem=~/.config/dconf:ro` | Reading and restoring the automatic brightness setting |
+
+## Feedback and support
+
+Bugs and ideas are welcome in the [issue tracker](https://dev.dunevent.net/aj/Cajole/issues). If you would like to support the work, [donations](https://dunevent.net/donate) are appreciated.
 
 ## AI Disclaimer
 

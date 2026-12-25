@@ -44,6 +44,5 @@ If it prints `NOT FOUND`, check `which cajole` first.
 
 ## Packaging
 
-`cargo deb` (see `[package.metadata.deb]` in `Cargo.toml`) installs the
-`.desktop` file, the app and symbolic icons, and the binary. The Flatpak
-manifest in `build-aux/` installs the same files, plus the metainfo.
+The Flatpak manifest in `build-aux/` installs the binary, the `.desktop` and
+`.service` files, the app and symbolic icons, and the metainfo.

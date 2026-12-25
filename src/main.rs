@@ -1941,8 +1941,12 @@ fn build_time_picker(base_time: NaiveTime, use_12h: bool) -> TimePicker {
 /// widgets are as prominent as the originals.
 const APP_CSS: &str = "
 .cajole-alarm-setup-time { font-size: 32pt; }
+spinbutton.cajole-alarm-setup-time { min-width: 84px; }
+spinbutton.cajole-alarm-setup-time > button { min-height: 28px; border-left-width: 0; -gtk-icon-size: 24px; }
 .cajole-ampm-toggle { font-size: 18pt; }
 .cajole-alarm-time { font-size: 2.5em; font-weight: 300; }
+.cajole-child-row { background-image: image(alpha(@card_shade_color, 0.5)); }
+.cajole-child-row box.title { margin-left: 16px; }
 ";
 
 fn install_time_picker_css() {
@@ -2043,7 +2047,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     general_group.add(&label_row);
 
     let alarm_duration_row = adw::SpinRow::builder()
-        .title("Alarm duration (minutes)")
+        .title("Alarm duration")
+        .subtitle("Minutes")
         .adjustment(&gtk4::Adjustment::new(
             base.alarm_duration_minutes as f64,
             1.0,
@@ -2067,7 +2072,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         .build();
     general_group.add(&gentle_wake_enabled_row);
     let gentle_wake_duration_row = adw::SpinRow::builder()
-        .title("Gentle wake duration (seconds)")
+        .title("Ramp duration")
+        .subtitle("Seconds")
         .adjustment(&gtk4::Adjustment::new(
             base.gentle_wake_duration_secs as f64,
             1.0,
@@ -2089,7 +2095,7 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     // The picker offers only sounds that have a local file ready to play. The
     // gear button next to it adds, downloads or removes entries.
     let sound_paths: Rc<RefCell<Vec<Option<String>>>> = Rc::new(RefCell::new(Vec::new()));
-    let sound_row = adw::ComboRow::builder().title("\u{a0}\u{a0}\u{a0}\u{a0}Sound").build();
+    let sound_row = adw::ComboRow::builder().title("Sound").build();
 
     // A Play/Stop toggle, matching the Sound Manager's rows. Built before
     // `update_sound_warning` so that function can also control this button's
@@ -2122,9 +2128,9 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         move || {
             let is_none = sound_row.selected() == 0;
             sound_row.set_title(&if is_none {
-                format!("\u{a0}\u{a0}\u{a0}\u{a0}Sound{SOUND_WARNING_GLYPH}")
+                format!("Sound{SOUND_WARNING_GLYPH}")
             } else {
-                "\u{a0}\u{a0}\u{a0}\u{a0}Sound".to_string()
+                "Sound".to_string()
             });
             if is_none {
                 sound_row.add_css_class("error");
@@ -2307,7 +2313,7 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     };
     let play_on_label_refs: Vec<&str> = play_on_labels.iter().map(String::as_str).collect();
     let play_on_row = adw::ComboRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Play on")
+        .title("Play on")
         .model(&gtk4::StringList::new(&play_on_label_refs))
         .build();
     play_on_row.set_selected(
@@ -2318,7 +2324,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     );
 
     let volume_start_row = adw::SpinRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Initial volume (%)")
+        .title("Initial volume")
+        .subtitle("Percent")
         .adjustment(&gtk4::Adjustment::new(
             base.volume_start_percent as f64,
             0.0,
@@ -2330,7 +2337,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         .build();
     set_spin_row_numeric_input(&volume_start_row);
     let volume_end_row = adw::SpinRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Final volume (%)")
+        .title("Final volume")
+        .subtitle("Percent")
         .adjustment(&gtk4::Adjustment::new(
             base.volume_end_percent as f64,
             0.0,
@@ -2364,7 +2372,7 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     ];
     let pattern_labels = ["Rapid Fire", "Slow Roll", "Heartbeat", "Constant"];
     let pattern_row = adw::ComboRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Pattern")
+        .title("Pattern")
         .model(&gtk4::StringList::new(&pattern_labels))
         .build();
     pattern_row.set_selected(
@@ -2440,7 +2448,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     });
 
     let vibration_start_row = adw::SpinRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Initial intensity (%)")
+        .title("Initial intensity")
+        .subtitle("Percent")
         .adjustment(&gtk4::Adjustment::new(
             base.vibration_start_percent as f64,
             0.0,
@@ -2452,7 +2461,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         .build();
     set_spin_row_numeric_input(&vibration_start_row);
     let vibration_end_row = adw::SpinRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Final intensity (%)")
+        .title("Final intensity")
+        .subtitle("Percent")
         .adjustment(&gtk4::Adjustment::new(
             base.vibration_end_percent as f64,
             0.0,
@@ -2479,7 +2489,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         .active(base.glow_enabled)
         .build();
     let glow_start_row = adw::SpinRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Initial brightness (%)")
+        .title("Initial brightness")
+        .subtitle("Percent")
         .adjustment(&gtk4::Adjustment::new(
             base.glow_start_percent as f64,
             0.0,
@@ -2491,7 +2502,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         .build();
     set_spin_row_numeric_input(&glow_start_row);
     let glow_end_row = adw::SpinRow::builder()
-        .title("\u{a0}\u{a0}\u{a0}\u{a0}Final brightness (%)")
+        .title("Final brightness")
+        .subtitle("Percent")
         .adjustment(&gtk4::Adjustment::new(
             base.glow_end_percent as f64,
             0.0,
@@ -2511,6 +2523,21 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
         general_group.add(&glow_enabled_row);
         general_group.add(&glow_start_row);
         general_group.add(&glow_end_row);
+    }
+
+    for row in [
+        gentle_wake_duration_row.upcast_ref::<gtk4::Widget>(),
+        sound_row.upcast_ref(),
+        play_on_row.upcast_ref(),
+        volume_start_row.upcast_ref(),
+        volume_end_row.upcast_ref(),
+        pattern_row.upcast_ref(),
+        vibration_start_row.upcast_ref(),
+        vibration_end_row.upcast_ref(),
+        glow_start_row.upcast_ref(),
+        glow_end_row.upcast_ref(),
+    ] {
+        row.add_css_class("cajole-child-row");
     }
 
     // One function drives every show/hide and every "Initial"/"Final" to
@@ -2544,9 +2571,9 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
             volume_start_row.set_visible(sound_on && gw_on);
             volume_end_row.set_visible(sound_on);
             volume_end_row.set_title(if gw_on {
-                "\u{a0}\u{a0}\u{a0}\u{a0}Final volume (%)"
+                "Final volume"
             } else {
-                "\u{a0}\u{a0}\u{a0}\u{a0}Volume (%)"
+                "Volume"
             });
 
             if vibration_available.get() {
@@ -2555,9 +2582,9 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
                 vibration_start_row.set_visible(vib_on && gw_on);
                 vibration_end_row.set_visible(vib_on);
                 vibration_end_row.set_title(if gw_on {
-                    "\u{a0}\u{a0}\u{a0}\u{a0}Final intensity (%)"
+                    "Final intensity"
                 } else {
-                    "\u{a0}\u{a0}\u{a0}\u{a0}Intensity (%)"
+                    "Intensity"
                 });
             }
 
@@ -2566,9 +2593,9 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
                 glow_start_row.set_visible(glow_on && gw_on);
                 glow_end_row.set_visible(glow_on);
                 glow_end_row.set_title(if gw_on {
-                    "\u{a0}\u{a0}\u{a0}\u{a0}Final brightness (%)"
+                    "Final brightness"
                 } else {
-                    "\u{a0}\u{a0}\u{a0}\u{a0}Brightness (%)"
+                    "Brightness"
                 });
             }
         }
@@ -2587,7 +2614,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     }
 
     let snooze_row = adw::SpinRow::builder()
-        .title("Snooze duration (minutes)")
+        .title("Snooze duration")
+        .subtitle("Minutes")
         .adjustment(&gtk4::Adjustment::new(
             base.snooze_minutes as f64,
             1.0,
@@ -2600,8 +2628,8 @@ fn show_alarm_form<W: IsA<gtk4::Window> + Clone + 'static>(
     set_spin_row_numeric_input(&snooze_row);
 
     let early_dismissal_row = adw::SpinRow::builder()
-        .title("Early dismissal window (minutes)")
-        .subtitle("0 disables early dismissal")
+        .title("Early dismissal window")
+        .subtitle("Minutes; 0 to disable")
         .adjustment(&gtk4::Adjustment::new(
             base.early_dismissal_window_minutes as f64,
             0.0,
@@ -2852,11 +2880,6 @@ fn show_ring_dialog(
     backend: Backend,
     ring_dialogs: RingDialogs,
 ) {
-    let status = adw::StatusPage::builder()
-        .title(label)
-        .icon_name("net.dunevent.Cajole-symbolic")
-        .build();
-
     let snooze_button = gtk4::Button::builder().label("Snooze").css_classes(["pill"]).build();
     let dismiss_button = gtk4::Button::builder()
         .label("Dismiss")
@@ -2864,20 +2887,20 @@ fn show_ring_dialog(
         .build();
 
     let button_box = gtk4::Box::builder()
-        .orientation(gtk4::Orientation::Horizontal)
-        .spacing(12)
-        .halign(gtk4::Align::Center)
-        .margin_bottom(24)
+        .orientation(gtk4::Orientation::Vertical)
+        .spacing(36)
+        .margin_top(24)
+        .margin_start(12)
+        .margin_end(12)
         .build();
     button_box.append(&snooze_button);
     button_box.append(&dismiss_button);
 
-    let content = gtk4::Box::builder()
-        .orientation(gtk4::Orientation::Vertical)
-        .vexpand(true)
+    let status = adw::StatusPage::builder()
+        .title(label)
+        .icon_name("net.dunevent.Cajole-symbolic")
+        .child(&adw::Clamp::builder().maximum_size(480).child(&button_box).build())
         .build();
-    content.append(&status);
-    content.append(&button_box);
 
     // Registered with the application so the UI process stays alive while
     // the dialog is its only window.
@@ -2886,7 +2909,7 @@ fn show_ring_dialog(
         .modal(true)
         .default_width(360)
         .default_height(640)
-        .content(&content)
+        .content(&status)
         .build();
     if let Some(parent) = parent {
         dialog.set_transient_for(Some(parent));

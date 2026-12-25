@@ -27,6 +27,32 @@
       <li>Downloadable sounds and custom sound files</li>
     </ul>
   </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Alarms with their sound, vibration, glow, and gentle wake at a glance</caption>
+      <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/alarms.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The ring screen in dark mode</caption>
+      <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/ringing.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Editing an alarm</caption>
+      <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/edit.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Volume, vibration, and screen glow, each with its own ramp</caption>
+      <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/gentle-wake.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Choosing which alarms Holiday Mode pauses</caption>
+      <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/holiday-mode.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Downloading alarm sounds</caption>
+      <image>https://dev.dunevent.net/aj/Cajole/raw/branch/main/docs/screenshots/sounds.png</image>
+    </screenshot>
+  </screenshots>
   <launchable type="desktop-id">net.dunevent.Cajole.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <branding>
@@ -42,6 +68,18 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.1.10" date="2026-12-25">
+      <description>
+        <ul>
+          <li>The ring screen is centered, with full-width Snooze and Dismiss buttons on separate rows</li>
+          <li>The + and - buttons for setting the time are bigger and easier to press</li>
+          <li>Options that belong to a switch in the alarm form are shaded</li>
+          <li>"Gentle wake duration" is now "Ramp duration"</li>
+          <li>The icon on the ring screen shows its clock hands</li>
+          <li>Added screenshots</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.9" date="2026-12-24">
       <description>
         <p>Removed the individual developer credit from the About window.</p>

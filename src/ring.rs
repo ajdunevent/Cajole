@@ -303,7 +303,7 @@ impl RingSession {
                     }
                 })
             } else {
-                // Constant volume: applied once, since the "Volume (%)" row is
+                // Constant volume: applied once, since the "Volume" row is
                 // shown and expected to take effect without Gentle Wake.
                 let end = alarm.volume_end_percent;
                 glib::MainContext::default().spawn_local(async move {
