@@ -19,7 +19,7 @@ use crate::{display, haptic};
 pub struct RingSession {
     conn: gio::DBusConnection,
     // `None` if the alarm has no sound selected or playback could not be
-    // resolved. The alarm still rings with everything else (dialog,
+    // resolved. The alarm still rings with everything else (ringing view,
     // notification, glow, vibration).
     sound: Option<DirectPlayback>,
     ramp_handle: glib::JoinHandle<()>,

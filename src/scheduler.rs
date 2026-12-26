@@ -30,10 +30,10 @@ pub type SharedTracker = Rc<RefCell<TriggerTracker>>;
 /// Something the scheduler wants the UI to react to.
 #[derive(Debug, Clone)]
 pub enum SchedulerEvent {
-    /// An alarm started ringing: the UI should show the ring screen.
+    /// An alarm started ringing: the UI should show the ringing view.
     Ringing { alarm_id: Uuid, label: String },
     /// An alarm reached its `alarm_duration_minutes` and stopped on its own.
-    /// The UI should close its ring screen if open.
+    /// The UI should close its ringing view if open.
     AutoStopped { alarm_id: Uuid },
     /// An enabled alarm's next occurrence is within its
     /// `early_dismissal_window_minutes`: the UI should offer a way to dismiss

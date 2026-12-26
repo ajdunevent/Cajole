@@ -11,6 +11,7 @@ pub mod activity;
 pub mod auto_brightness;
 pub mod autostart;
 pub mod display;
+pub mod draft;
 pub mod feedback;
 pub mod haptic;
 pub mod holiday;

@@ -172,9 +172,9 @@ pub struct Alarm {
     #[serde(default)]
     pub holiday_excluded: bool,
 
-    /// A holiday-only alarm added through the Holiday Mode wizard. Deleted
+    /// A holiday-only alarm added in the Holiday Mode view. Deleted
     /// once its `repeat` pattern has no occurrence left inside the holiday
-    /// window (checked after a dismiss and when the wizard's Done reruns the
+    /// window (checked after a dismiss and when the view's Done reruns the
     /// check). It stores no end date of its own, which would go stale if the
     /// holiday's dates were edited.
     #[serde(default)]

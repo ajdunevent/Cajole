@@ -8,7 +8,7 @@ use crate::model::Alarm;
 use crate::schedule::next_trigger;
 use crate::store::{AlarmStore, StoreError};
 
-/// The single Holiday Mode window. The wizard edits this one value instead of
+/// The single Holiday Mode period. The view edits this one value instead of
 /// adding to a list, and every alarm checks against it directly.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct HolidaySettings {
@@ -109,7 +109,7 @@ pub fn sweep(
 
 /// Deletes enabled `holiday_only` alarms with no occurrence left in the
 /// holiday window, e.g. after the dates were shortened. Run at explicit points
-/// (the wizard's Done, and after a dismiss), never periodically; see
+/// (the view's Done, and after a dismiss), never periodically; see
 /// [`sweep`]. Disabled alarms are kept, since switching one off is a choice.
 pub fn prune_exhausted(
     store: &mut AlarmStore,

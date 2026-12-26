@@ -72,6 +72,19 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.2.0" date="2026-12-25">
+      <description>
+        <ul>
+          <li>Everything now opens in one window, with a sidebar for alarms, sounds, Holiday Mode, settings, and app information</li>
+          <li>A ringing alarm covers the window and comes to the front of other apps, including when it rings again after a snooze</li>
+          <li>Closing the window while an alarm rings snoozes it</li>
+          <li>Unsaved changes to an alarm or to Holiday Mode are kept as a draft when the window closes</li>
+          <li>Holiday Mode saves nothing until you press Done</li>
+          <li>Each sound has a single button that downloads it, then plays it</li>
+          <li>The button for adding an alarm floats in the bottom corner</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.11" date="2026-12-25">
       <description>
         <ul>

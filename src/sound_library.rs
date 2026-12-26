@@ -40,8 +40,7 @@ pub struct SoundEntry {
     pub label: String,
     pub origin: SoundOrigin,
     /// Local path once downloaded (`Default`) or added (`Custom`). `None`
-    /// means a default not yet downloaded: its Preview is disabled and its
-    /// Download button fills this in.
+    /// means a default not yet downloaded.
     pub file_path: Option<String>,
     /// Hides an entry without forgetting it. Meaningful for `Default` entries,
     /// which [`SoundLibrary::reset_defaults`] can restore. A removed `Custom`
@@ -133,7 +132,7 @@ impl SoundLibrary {
 
     /// Visible entries in display order: custom sounds, then downloaded
     /// defaults, then not-yet-downloaded defaults, each group alphabetical by
-    /// label (case-insensitive). The Sound Manager's rows and the alarm form's
+    /// label (case-insensitive). The sound page's rows and the alarm form's
     /// picker use this order instead of [`SoundLibrary::entries`]'s insertion
     /// order.
     pub fn sorted_visible_entries(&self) -> Vec<&SoundEntry> {
@@ -158,14 +157,14 @@ impl SoundLibrary {
     }
 
     /// Whether any default entry is hidden, which enables "Restore Defaults"
-    /// in `main.rs`.
+    /// in `sounds_page.rs`.
     pub fn has_removed_defaults(&self) -> bool {
         self.entries
             .iter()
             .any(|e| e.removed && matches!(e.origin, SoundOrigin::Default { .. }))
     }
 
-    /// Registers a custom sound already copied to `local_path` by `main.rs`'s
+    /// Registers a custom sound already copied to `local_path` by `sounds_page.rs`'s
     /// add-custom-sound flow. Only records it; does not touch the filesystem.
     pub fn add_custom(&mut self, label: String, local_path: String) -> io::Result<Uuid> {
         let id = Uuid::new_v4();
@@ -190,7 +189,7 @@ impl SoundLibrary {
 
     /// Deletes a downloaded default's file and marks it not downloaded,
     /// without hiding it: it stays visible in the not-downloaded group. This
-    /// is the first step of the Sound Manager's two-stage remove; the second
+    /// is the first step of the sound page's two-stage remove; the second
     /// hides it.
     pub fn clear_download(&mut self, id: Uuid) -> io::Result<()> {
         if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) {
