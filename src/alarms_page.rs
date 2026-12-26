@@ -92,12 +92,15 @@ impl AlarmsView {
         let silent_banner =
             banner("Vibration is off while the phone is in Silent mode", "Settings", "settings");
 
+        let update_banner =
+            adw::Banner::new("Log out and back in to finish updating Cajole");
+
         let header = adw::HeaderBar::new();
         header.pack_start(&window::build_menu_button(ctx));
         ctx.toast_overlay.set_child(Some(&stack));
         let toolbar_view = adw::ToolbarView::builder().content(&ctx.toast_overlay).build();
         toolbar_view.add_top_bar(&header);
-        for banner in [&holiday_banner, &upcoming_banner, &silent_banner] {
+        for banner in [&update_banner, &holiday_banner, &upcoming_banner, &silent_banner] {
             toolbar_view.add_top_bar(banner);
         }
         nav.push(&adw::NavigationPage::builder().title("Alarms").child(&toolbar_view).build());
@@ -166,6 +169,7 @@ impl AlarmsView {
                 }
                 upcoming_banner.set_revealed(upcoming.is_some());
                 silent_banner.set_revealed(silent_banner_needed(&ctx.ui.path));
+                update_banner.set_revealed(ctx.ui.service_outdated.get());
             }
         });
         refresh();

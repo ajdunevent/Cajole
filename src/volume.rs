@@ -1,19 +1,41 @@
 
+/// `pactl` waits forever on a sound server that hangs, which would keep the
+/// alarm from ringing at all.
+const COMMAND_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// `pactl` translates the output that is parsed here.
+fn launcher(flags: gio::SubprocessFlags) -> gio::SubprocessLauncher {
+    let launcher = gio::SubprocessLauncher::new(flags);
+    launcher.setenv("LC_ALL", "C.UTF-8", true);
+    launcher
+}
+
+/// The output streams of a finished subprocess, killed if it takes too long.
+async fn communicate(
+    subprocess: &gio::Subprocess,
+    argv: &[&str],
+) -> anyhow::Result<(Option<glib::GString>, Option<glib::GString>)> {
+    let output = subprocess.communicate_utf8_future(None);
+    match glib::future_with_timeout(COMMAND_TIMEOUT, output).await {
+        Ok(result) => {
+            result.map_err(|err| anyhow::anyhow!("failed to run `{}`: {err}", argv.join(" ")))
+        }
+        Err(_) => {
+            subprocess.force_exit();
+            anyhow::bail!("`{}` timed out", argv.join(" "))
+        }
+    }
+}
+
 /// Runs `argv[0]` to completion, discarding output, and errors if it exits
 /// non-zero. For fire-and-forget `pactl` and `amixer` calls.
 async fn run_status(argv: &[&str]) -> anyhow::Result<()> {
     let os_argv: Vec<&std::ffi::OsStr> = argv.iter().map(std::ffi::OsStr::new).collect();
-    let subprocess = gio::Subprocess::newv(
-        &os_argv,
-        gio::SubprocessFlags::STDOUT_SILENCE | gio::SubprocessFlags::STDERR_PIPE,
-    )
+    let subprocess = launcher(gio::SubprocessFlags::STDOUT_SILENCE | gio::SubprocessFlags::STDERR_PIPE).spawn(&os_argv)
     .map_err(|err| anyhow::anyhow!("failed to spawn {}: {err}", argv[0]))?;
     // Command line and stderr are kept, since the exit status does not say
     // which call failed.
-    let (_, stderr) = subprocess
-        .communicate_utf8_future(None)
-        .await
-        .map_err(|err| anyhow::anyhow!("failed to run `{}`: {err}", argv.join(" ")))?;
+    let (_, stderr) = communicate(&subprocess, argv).await?;
     if !subprocess.is_successful() {
         let stderr = stderr.map(|s| s.trim().to_owned()).unwrap_or_default();
         anyhow::bail!("`{}` failed: {stderr}", argv.join(" "));
@@ -25,12 +47,9 @@ async fn run_status(argv: &[&str]) -> anyhow::Result<()> {
 /// whose output needs parsing.
 async fn run_capture(argv: &[&str]) -> anyhow::Result<String> {
     let os_argv: Vec<&std::ffi::OsStr> = argv.iter().map(std::ffi::OsStr::new).collect();
-    let subprocess = gio::Subprocess::newv(&os_argv, gio::SubprocessFlags::STDOUT_PIPE)
+    let subprocess = launcher(gio::SubprocessFlags::STDOUT_PIPE).spawn(&os_argv)
         .map_err(|err| anyhow::anyhow!("failed to spawn {}: {err}", argv[0]))?;
-    let (stdout, _stderr) = subprocess
-        .communicate_utf8_future(None)
-        .await
-        .map_err(|err| anyhow::anyhow!("failed to read output of {}: {err}", argv[0]))?;
+    let (stdout, _stderr) = communicate(&subprocess, argv).await?;
     Ok(stdout.map(|s| s.to_string()).unwrap_or_default())
 }
 
@@ -42,7 +61,8 @@ pub struct SinkControl;
 #[derive(Debug, Clone)]
 pub struct SinkState {
     pub sink_name: String,
-    pub volume_percent: u8,
+    /// Raw values, so restoring keeps the balance between channels.
+    pub channel_volumes: Vec<String>,
     pub muted: bool,
     /// The sink's active port at snapshot time, e.g. `"output-earpiece"`;
     /// `None` if the sink has no ports (Bluetooth, Null Output). Restoring it
@@ -63,8 +83,27 @@ impl SinkControl {
     /// Snapshots the default sink's name, volume, mute state, and active port
     /// for restoring when the alarm stops.
     pub async fn snapshot() -> anyhow::Result<SinkState> {
-        let sink_name = Self::default_sink_name().await?;
-        let volume_percent = Self::get_volume(&sink_name).await?;
+        Self::snapshot_sink(Self::default_sink_name().await?).await
+    }
+
+    /// As [`SinkControl::snapshot`], for every sink except `active`. A sink
+    /// that cannot be read is left out.
+    pub async fn snapshot_others(active: &str) -> anyhow::Result<Vec<SinkState>> {
+        let mut states = Vec::new();
+        for sink in Self::list_sink_names().await? {
+            if sink == active {
+                continue;
+            }
+            match Self::snapshot_sink(sink).await {
+                Ok(state) => states.push(state),
+                Err(err) => tracing::warn!(%err, "failed to read a sink; it won't be restored"),
+            }
+        }
+        Ok(states)
+    }
+
+    async fn snapshot_sink(sink_name: String) -> anyhow::Result<SinkState> {
+        let channel_volumes = Self::get_channel_volumes(&sink_name).await?;
         let muted = Self::get_mute(&sink_name).await?;
         let port = Self::current_port(&sink_name).await.unwrap_or_else(|err| {
             tracing::warn!(%err, sink = %sink_name, "failed to read current sink port; won't be restored");
@@ -72,7 +111,7 @@ impl SinkControl {
         });
         Ok(SinkState {
             sink_name,
-            volume_percent,
+            channel_volumes,
             muted,
             port,
         })
@@ -105,7 +144,9 @@ impl SinkControl {
     /// on a different port of the same sink.
     pub async fn restore(state: &SinkState) -> anyhow::Result<()> {
         // Every field is attempted; the first error is returned.
-        let volume = Self::set_volume(&state.sink_name, state.volume_percent).await;
+        let mut set_volume = vec!["pactl", "set-sink-volume", &state.sink_name];
+        set_volume.extend(state.channel_volumes.iter().map(String::as_str));
+        let volume = run_status(&set_volume).await;
         let mute = Self::set_mute(&state.sink_name, state.muted).await;
         // Skipped when the port is unchanged: BlueZ sinks report a port but
         // reject `set-sink-port` with "Missing implementation".
@@ -131,18 +172,14 @@ impl SinkControl {
         anyhow::bail!("could not find 'Default Sink:' in `pactl info` output")
     }
 
-    pub async fn get_volume(sink: &str) -> anyhow::Result<u8> {
+    /// The raw volume of each channel.
+    async fn get_channel_volumes(sink: &str) -> anyhow::Result<Vec<String>> {
         let stdout = run_capture(&["pactl", "get-sink-volume", sink]).await?;
-        // pactl prints e.g. "Volume: front-left: 45 / 45% / ...". The first
-        // "<digits>%" is used.
-        for token in stdout.split_whitespace() {
-            if let Some(pct) = token.strip_suffix('%') {
-                if let Ok(v) = pct.parse::<u8>() {
-                    return Ok(v);
-                }
-            }
+        let volumes = parse_channel_volumes(&stdout);
+        if volumes.is_empty() {
+            anyhow::bail!("could not parse `pactl get-sink-volume {sink}` output");
         }
-        anyhow::bail!("could not parse volume percentage from `pactl get-sink-volume` output")
+        Ok(volumes)
     }
 
     pub async fn get_mute(sink: &str) -> anyhow::Result<bool> {
@@ -199,7 +236,10 @@ impl SinkControl {
         glib::timeout_future(std::time::Duration::from_millis(100)).await;
 
         for input_id in Self::list_sink_input_ids().await? {
-            run_status(&["pactl", "move-sink-input", &input_id, speaker_sink]).await?;
+            // Fails for a stream that just ended or cannot be moved.
+            if let Err(err) = run_status(&["pactl", "move-sink-input", &input_id, speaker_sink]).await {
+                tracing::debug!(%err, "stream not moved");
+            }
         }
 
         run_status(&["pactl", "suspend-sink", speaker_sink, "0"]).await?;
@@ -210,8 +250,8 @@ impl SinkControl {
     }
 
     /// Undoes [`SinkControl::force_speaker`] by pointing the default sink back
-    /// at `original_sink`. The per-sink mutes need no replay:
-    /// [`SinkControl::restore`] resets volume and mute for the alarm's sink.
+    /// at `original_sink`. The mutes, volume, and port are undone by passing
+    /// each sink's snapshot to [`SinkControl::restore`].
     pub async fn restore_default_sink(original_sink: &str) -> anyhow::Result<()> {
         run_status(&["pactl", "set-default-sink", original_sink]).await
     }
@@ -247,7 +287,10 @@ impl SinkControl {
             .parse()
             .map_err(|_| anyhow::anyhow!("pactl did not return a module index"))?;
 
-        run_status(&["pactl", "set-default-sink", SINK_NAME]).await?;
+        if let Err(err) = run_status(&["pactl", "set-default-sink", SINK_NAME]).await {
+            run_status(&["pactl", "unload-module", &module_index.to_string()]).await?;
+            return Err(err);
+        }
         // Gives the combine sink time to come up before its volume is set.
         glib::timeout_future(std::time::Duration::from_millis(150)).await;
 
@@ -290,6 +333,20 @@ impl SinkControl {
 }
 
 
+/// Reads lines such as
+/// `Volume: front-left: 26214 /  40% / -23.88 dB,   front-right: 39321 / ...`.
+fn parse_channel_volumes(output: &str) -> Vec<String> {
+    let Some(line) = output.lines().find_map(|line| line.trim().strip_prefix("Volume:")) else {
+        return Vec::new();
+    };
+    line.split(',')
+        .filter_map(|channel| channel.split('/').next()?.rsplit(':').next())
+        .map(str::trim)
+        .filter(|value| value.parse::<u32>().is_ok())
+        .map(str::to_owned)
+        .collect()
+}
+
 /// Runs a volume ramp from `start_percent` to `end_percent` over
 /// `duration_secs` using [`crate::ramp`]. Spawned with
 /// `glib::MainContext::spawn_local` and cancelled through the returned
@@ -315,3 +372,16 @@ pub async fn run_ramp(
     Ok(())
 }
 
+#[cfg(test)]
+mod tests {
+    use super::parse_channel_volumes;
+
+    #[test]
+    fn channel_volumes_are_read_separately() {
+        let stereo = "Volume: front-left: 26214 /  40% / -23.88 dB,   \
+                      front-right: 39321 /  60% / -13.31 dB\n        balance 0.33\n";
+        assert_eq!(parse_channel_volumes(stereo), ["26214", "39321"]);
+        assert_eq!(parse_channel_volumes("Volume: mono: 0 /   0% / -inf dB\n"), ["0"]);
+        assert!(parse_channel_volumes("Connection failure: Connection refused\n").is_empty());
+    }
+}

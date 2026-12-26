@@ -72,6 +72,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.2.1" date="2026-12-25">
+      <description>
+        <ul>
+          <li>Fixed an alarm ringing again right after being dismissed if it had been snoozed</li>
+          <li>Alarms still notify, vibrate, and light the screen when sound is unavailable</li>
+          <li>Fixed other audio outputs staying muted after an alarm that plays on a specific output</li>
+          <li>Future updates take effect on their own, without logging out, once no alarm is ringing, snoozed, or about to ring</li>
+          <li>To finish this update, log out and back in once</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-25">
       <description>
         <ul>

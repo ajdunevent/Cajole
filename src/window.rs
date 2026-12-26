@@ -18,6 +18,8 @@ pub struct Ui {
     /// one.
     pub current: SharedCtx,
     pub refresh_list: RefreshFn,
+    /// The background process is from before 0.2.1 and cannot be replaced.
+    pub service_outdated: Rc<Cell<bool>>,
 }
 
 pub type SharedCtx = Rc<RefCell<Option<Ctx>>>;
@@ -440,11 +442,24 @@ fn release_freed_memory() {
 /// starts alarms. A message to its bus name starts it through the `.service`
 /// file as its own process; spawning it from here would tie it to this
 /// process's sandbox, which ends when the UI exits.
-fn ensure_background_running() {
-    glib::MainContext::default().spawn_local(async {
+fn ensure_background_running(service_outdated: Rc<Cell<bool>>, refresh_list: RefreshFn) {
+    glib::MainContext::default().spawn_local(async move {
         let Ok(conn) = gio::bus_get_future(gio::BusType::Session).await else {
             return;
         };
+        match running_service(&conn).await {
+            RunningService::Usable => return,
+            RunningService::Older => {
+                activate_remote_action(APP_ID, HAND_OVER_ACTION, None);
+                return;
+            }
+            RunningService::Unversioned => {
+                service_outdated.set(true);
+                refresh_list();
+                return;
+            }
+            RunningService::Unknown => {}
+        }
         let reply = conn
             .call_future(
                 Some(APP_ID),
@@ -462,6 +477,48 @@ fn ensure_background_running() {
             spawn_self(&["--hidden"]);
         }
     });
+}
+
+enum RunningService {
+    /// The same version, or newer than a window left over from before an update.
+    Usable,
+    Older,
+    /// Too old to report a version, or to be replaced.
+    Unversioned,
+    /// Not running, or not answering.
+    Unknown,
+}
+
+async fn running_service(conn: &gio::DBusConnection) -> RunningService {
+    let reply = conn
+        .call_future(
+            Some(APP_ID),
+            &dbus_object_path(APP_ID),
+            "org.gtk.Actions",
+            "DescribeAll",
+            None,
+            Some(glib::VariantTy::new("(a{s(bgav)})").expect("valid type string")),
+            gio::DBusCallFlags::NO_AUTO_START,
+            5_000,
+        )
+        .await;
+    let Ok(reply) = reply else {
+        return RunningService::Unknown;
+    };
+    let version = reply.child_value(0).iter().find_map(|entry| {
+        (entry.child_value(0).str() == Some(VERSION_ACTION))
+            .then(|| entry.child_value(1).child_value(2).iter().next())
+            .flatten()
+            .map(|state| state.as_variant().unwrap_or(state))
+            .and_then(|state| state.get::<String>())
+    });
+    match version.as_deref() {
+        Some(version) if cajole::handover::is_older(version, env!("CARGO_PKG_VERSION")) => {
+            RunningService::Older
+        }
+        Some(_) => RunningService::Usable,
+        None => RunningService::Unversioned,
+    }
 }
 
 pub fn run_ui() -> glib::ExitCode {
@@ -500,8 +557,9 @@ pub fn run_ui() -> glib::ExitCode {
             .and_then(|arg| Uuid::parse_str(arg).ok());
 
         if ui.borrow().is_none() {
-            *ui.borrow_mut() = Some(build_ui_core(app));
-            ensure_background_running();
+            let core = build_ui_core(app);
+            ensure_background_running(core.service_outdated.clone(), core.refresh_list.clone());
+            *ui.borrow_mut() = Some(core);
         }
         let Some(ui) = ui.borrow().clone() else {
             return 1;
@@ -621,6 +679,7 @@ fn build_ui_core(app: &adw::Application) -> Ui {
         sounds: Rc::default(),
         current,
         refresh_list,
+        service_outdated: Rc::default(),
     }
 }
 

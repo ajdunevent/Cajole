@@ -40,9 +40,16 @@ pub struct RingSession {
     glow: Rc<RefCell<Option<GlowRestore>>>,
     _activity: Option<crate::activity::UserActivityWatch>,
     _unlock_watch: Option<crate::lock_watch::UnlockWatch>,
-    sink_state: SinkState,
+    // `None` when no audio output could be set up.
+    output: Option<Output>,
     paused_players: Vec<String>,
-    output_restore: OutputRestore,
+}
+
+/// Where the alarm plays, and what to restore afterwards.
+struct Output {
+    sink_state: SinkState,
+    ramp_sink: String,
+    restore: OutputRestore,
 }
 
 /// Undo for the output-routing choice [`RingSession::start`] made, beyond the
@@ -55,11 +62,92 @@ enum OutputRestore {
     None,
     Specific {
         original_default_sink: String,
+        /// Every other sink, all of which `force_speaker` mutes.
+        others: Vec<SinkState>,
     },
     AllSinks {
         original_default_sink: String,
         combined: CombinedSinkHandle,
     },
+}
+
+impl Output {
+    /// Records the active sink, then routes to the alarm's destination. An
+    /// error means nothing is playable; a destination that fails falls back to
+    /// the active sink.
+    async fn prepare(alarm: &Alarm, settings: &AppSettings) -> anyhow::Result<Output> {
+        let sink_state = SinkControl::snapshot().await?;
+
+        // Unmuted on every ring. A silent alarm is Play sound off.
+        if let Err(err) = SinkControl::set_mute(&sink_state.sink_name, false).await {
+            tracing::warn!(%err, "failed to unmute sink, continuing anyway");
+        }
+        if let Err(err) = SinkControl::ensure_speaker_amp_on().await {
+            tracing::warn!(%err, "failed to ensure speaker amp is on, continuing anyway");
+        }
+
+        let active = sink_state.sink_name.clone();
+        let (ramp_sink, restore) = match &alarm.output_mode {
+            OutputMode::ActiveSink => (active, OutputRestore::None),
+
+            OutputMode::Specific(preferred) => {
+                match settings::resolve_speaker_destination(preferred, settings) {
+                    Some(resolved) => {
+                        let others = SinkControl::snapshot_others(&active).await.unwrap_or_else(|err| {
+                            tracing::warn!(%err, "failed to list sinks; only the active one will be restored");
+                            Vec::new()
+                        });
+                        let forced =
+                            SinkControl::force_speaker(&resolved.sink, resolved.port.as_deref()).await;
+                        let ramp_sink = match forced {
+                            Ok(()) => resolved.sink.clone(),
+                            Err(err) => {
+                                tracing::warn!(%err, "routing failed; falling back to the active sink");
+                                // `force_speaker` mutes every sink before it
+                                // routes.
+                                for result in [
+                                    SinkControl::restore_default_sink(&active).await,
+                                    SinkControl::set_mute(&active, false).await,
+                                ] {
+                                    if let Err(err) = result {
+                                        tracing::warn!(%err, "failed to return to the active sink");
+                                    }
+                                }
+                                active.clone()
+                            }
+                        };
+                        (ramp_sink, OutputRestore::Specific { original_default_sink: active, others })
+                    }
+                    None => {
+                        tracing::warn!(
+                            "alarm's configured destination (and any backup) isn't currently \
+                             available; falling back to the active sink"
+                        );
+                        (active, OutputRestore::None)
+                    }
+                }
+            }
+
+            OutputMode::AllSinks => match SinkControl::enable_all_sinks().await {
+                Ok(Some(combined)) => (
+                    combined.sink_name.clone(),
+                    OutputRestore::AllSinks { original_default_sink: active, combined },
+                ),
+                Ok(None) => {
+                    tracing::warn!(
+                        "alarm output_mode is AllSinks but fewer than two sinks are available; \
+                         falling back to the active sink"
+                    );
+                    (active, OutputRestore::None)
+                }
+                Err(err) => {
+                    tracing::warn!(%err, "combining sinks failed; falling back to the active sink");
+                    (active, OutputRestore::None)
+                }
+            },
+        };
+        Ok(Output { sink_state, ramp_sink, restore })
+    }
 }
 
 /// What the glow changed on screen, restored on the first input or unlock,
@@ -168,64 +256,19 @@ impl RingSession {
             }
         }
 
-        let sink_state = SinkControl::snapshot().await?;
-
-        // Unmuted on every ring. A silent alarm is Play sound off.
-        if let Err(err) = SinkControl::set_mute(&sink_state.sink_name, false).await {
-            tracing::warn!(%err, "failed to unmute sink, continuing anyway");
-        }
-        if let Err(err) = SinkControl::ensure_speaker_amp_on().await {
-            tracing::warn!(%err, "failed to ensure speaker amp is on, continuing anyway");
-        }
-
         let paused_players = mpris::pause_playing(&conn).await.unwrap_or_else(|err| {
             tracing::warn!(%err, "failed to pause media players, continuing anyway");
             Vec::new()
         });
 
-        let (ramp_sink, output_restore) = match &alarm.output_mode {
-            OutputMode::ActiveSink => (sink_state.sink_name.clone(), OutputRestore::None),
-
-            OutputMode::Specific(preferred) => {
-                match settings::resolve_speaker_destination(preferred, settings) {
-                    Some(resolved) => {
-                        SinkControl::force_speaker(&resolved.sink, resolved.port.as_deref()).await?;
-                        (
-                            resolved.sink.clone(),
-                            OutputRestore::Specific {
-                                original_default_sink: sink_state.sink_name.clone(),
-                            },
-                        )
-                    }
-                    None => {
-                        tracing::warn!(
-                            "alarm's configured destination (and any backup) isn't currently \
-                             available; falling back to the active sink"
-                        );
-                        (sink_state.sink_name.clone(), OutputRestore::None)
-                    }
-                }
+        // Without a working sound server the alarm still rings with
+        // everything else.
+        let output = match Output::prepare(alarm, settings).await {
+            Ok(output) => Some(output),
+            Err(err) => {
+                tracing::error!(%err, "no audio output; ringing without volume control");
+                None
             }
-
-            OutputMode::AllSinks => match SinkControl::enable_all_sinks().await? {
-                Some(combined) => {
-                    let ramp_sink = combined.sink_name.clone();
-                    (
-                        ramp_sink,
-                        OutputRestore::AllSinks {
-                            original_default_sink: sink_state.sink_name.clone(),
-                            combined,
-                        },
-                    )
-                }
-                None => {
-                    tracing::warn!(
-                        "alarm output_mode is AllSinks but fewer than two sinks are available; \
-                         falling back to the active sink"
-                    );
-                    (sink_state.sink_name.clone(), OutputRestore::None)
-                }
-            },
         };
 
         // `DirectPlayback` runs for the alarm's duration (the limit is
@@ -291,8 +334,8 @@ impl RingSession {
             glib::MainContext::default().spawn_local(async {})
         };
 
-        let ramp_handle = if alarm.play_sound {
-            let ramp_sink = ramp_sink.clone();
+        let ramp_sink = output.as_ref().map(|output| output.ramp_sink.clone());
+        let ramp_handle = if let Some(ramp_sink) = ramp_sink.filter(|_| alarm.play_sound) {
             if alarm.gentle_wake_enabled {
                 let start = alarm.volume_start_percent;
                 let end = alarm.volume_end_percent;
@@ -313,8 +356,7 @@ impl RingSession {
                 })
             }
         } else {
-            // Sound and volume are off for this alarm, so the device volume is
-            // left as it was (apart from the unmute above). A no-op task keeps
+            // Sound is off for this alarm or has no output. A no-op task keeps
             // the field type uniform instead of an `Option<JoinHandle<_>>`.
             glib::MainContext::default().spawn_local(async {})
         };
@@ -404,9 +446,8 @@ impl RingSession {
             glow,
             _activity: activity,
             _unlock_watch: unlock_watch,
-            sink_state,
+            output,
             paused_players,
-            output_restore,
         })
     }
 
@@ -450,20 +491,25 @@ impl RingSession {
             }
         };
 
-        note(SinkControl::restore(&self.sink_state).await);
-
-        match self.output_restore {
-            OutputRestore::None => {}
-            OutputRestore::Specific {
-                original_default_sink,
-            } => {
-                note(SinkControl::restore_default_sink(&original_default_sink).await);
-            }
-            OutputRestore::AllSinks {
-                original_default_sink,
-                combined,
-            } => {
-                note(SinkControl::disable_all_sinks(combined, &original_default_sink).await);
+        if let Some(output) = self.output {
+            note(SinkControl::restore(&output.sink_state).await);
+            match output.restore {
+                OutputRestore::None => {}
+                OutputRestore::Specific {
+                    original_default_sink,
+                    others,
+                } => {
+                    for state in &others {
+                        note(SinkControl::restore(state).await);
+                    }
+                    note(SinkControl::restore_default_sink(&original_default_sink).await);
+                }
+                OutputRestore::AllSinks {
+                    original_default_sink,
+                    combined,
+                } => {
+                    note(SinkControl::disable_all_sinks(combined, &original_default_sink).await);
+                }
             }
         }
 

@@ -105,6 +105,11 @@ fn autostart_prompt_marker_path() -> PathBuf {
         .join("autostart_prompt_dismissed")
 }
 
+/// Stateful action holding the background process's version. Missing before
+/// 0.2.1.
+const VERSION_ACTION: &str = "version";
+const HAND_OVER_ACTION: &str = "hand-over";
+
 const UI_APP_ID: &str = "net.dunevent.Cajole.Ui";
 
 fn dbus_object_path(app_id: &str) -> String {
@@ -217,7 +222,17 @@ fn main() -> glib::ExitCode {
 
 fn run_background() -> glib::ExitCode {
     // Plain GApplication: no GTK, no display connection.
-    let app = gio::Application::builder().application_id(APP_ID).build();
+    let app = gio::Application::builder()
+        .application_id(APP_ID)
+        .flags(gio::ApplicationFlags::ALLOW_REPLACEMENT)
+        .build();
+    // Added before the app registers, so a window never sees a service that is
+    // still starting as one too old to have a version.
+    app.add_action(&gio::SimpleAction::new_stateful(
+        VERSION_ACTION,
+        None,
+        &env!("CARGO_PKG_VERSION").to_variant(),
+    ));
     let started = Rc::new(Cell::new(false));
     app.connect_activate(move |app| {
         // A second launch is forwarded here over D-Bus; only the first
@@ -235,8 +250,12 @@ fn run_background() -> glib::ExitCode {
         build_background(app);
     });
 
-    // GApplication rejects unknown options, so it gets only `argv[0]`.
-    let args: Vec<String> = std::env::args().take(1).collect();
+    // GApplication rejects unknown options such as `--hidden`.
+    let args: Vec<String> = std::env::args()
+        .enumerate()
+        .filter(|(i, arg)| *i == 0 || arg == "--gapplication-replace")
+        .map(|(_, arg)| arg)
+        .collect();
     app.run_with_args(&args)
 }
 
@@ -412,10 +431,12 @@ fn build_background(app: &gio::Application) {
     // Verifying and rescheduling the wake timer at startup is alarm
     // correctness, so it is first in line for the main loop.
     let last_status = Rc::new(RefCell::new(String::new()));
+    let handover_cell: Rc<RefCell<Option<Rc<cajole::handover::Handover>>>> = Rc::default();
     let scheduler_handle = {
         let app = app.clone();
         let after_change = after_change.clone();
         let last_status = last_status.clone();
+        let handover_cell = handover_cell.clone();
         scheduler::SchedulerHandle::new(path.clone(), ringing.clone(), tracker.clone(), move |event| {
             let on_ringing_app = &app;
             let on_ringing_after_change = &after_change;
@@ -474,6 +495,11 @@ fn build_background(app: &gio::Application) {
                         cajole::sandbox::set_background_status(&message);
                         *last_status.borrow_mut() = message;
                     }
+                    // Deferred until the check that sent this event is over.
+                    let handover = handover_cell.borrow().clone();
+                    if let Some(handover) = handover {
+                        glib::idle_add_local_once(move || handover.retry());
+                    }
                 }
                 scheduler::SchedulerEvent::UpcomingAlarmCleared { alarm_id } => {
                     on_ringing_app.withdraw_notification(&format!("upcoming-{alarm_id}"));
@@ -510,6 +536,13 @@ fn build_background(app: &gio::Application) {
         })
     };
     *scheduler_handle_cell.borrow_mut() = Some(scheduler_handle.clone());
+
+    let handover = cajole::handover::Handover::new(scheduler_handle.clone());
+    *handover_cell.borrow_mut() = Some(handover.clone());
+    // Requested by a window from a newer version.
+    let hand_over_action = gio::SimpleAction::new(HAND_OVER_ACTION, None);
+    hand_over_action.connect_activate(move |_, _| handover.request());
+    app.add_action(&hand_over_action);
 
     // Registered on the app, not tied to a window: the systemd wake timer's
     // command pokes it (`gdbus call ... org.gtk.Actions.Activate

@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -107,6 +107,58 @@ impl SchedulerHandle {
     }
 }
 
+/// How far away an alarm, or its early-dismissal notification, must be for the
+/// process to restart.
+const RESTART_MARGIN_MINUTES: i64 = 5;
+
+thread_local! {
+    static BUSY: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Marks work that a restart would cut off: a ring starting, or one restoring
+/// the volume and brightness after it left the ringing map.
+struct Busy;
+
+impl Busy {
+    fn new() -> Self {
+        BUSY.set(BUSY.get() + 1);
+        Busy
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        BUSY.set(BUSY.get() - 1);
+    }
+}
+
+impl SchedulerHandle {
+    /// Whether the process can be replaced without affecting any alarm.
+    pub fn is_safe_to_restart(&self) -> bool {
+        BUSY.get() == 0
+            && self.ringing.borrow().is_empty()
+            && AlarmStore::load(&self.store_path).is_ok_and(|store| {
+                no_alarm_near(store.alarms(), &self.tracker.borrow(), Local::now())
+            })
+    }
+}
+
+/// Whether no enabled alarm is snoozed, about to ring, or inside its
+/// early-dismissal window, whose notification a new process would post again.
+fn no_alarm_near(
+    alarms: &[crate::model::Alarm],
+    tracker: &TriggerTracker,
+    now: DateTime<Local>,
+) -> bool {
+    alarms.iter().filter(|alarm| alarm.enabled).all(|alarm| {
+        let quiet_minutes =
+            RESTART_MARGIN_MINUTES + i64::from(alarm.early_dismissal_window_minutes);
+        let trigger = tracker.pending(alarm.id).or_else(|| next_trigger(alarm, now));
+        alarm.snoozed_until.is_none()
+            && trigger.is_none_or(|at| at - now > chrono::Duration::minutes(quiet_minutes))
+    })
+}
+
 /// Starts the scheduler: one immediate check, then a fallback poll. The
 /// systemd timer (see [`reschedule_wake_timer`]) is the primary way the app
 /// learns when to act. Spawn once at startup with
@@ -142,6 +194,7 @@ pub async fn run(handle: SchedulerHandle) {
 /// GAction, and UI handlers right after they save, delete or toggle an alarm,
 /// so changes apply immediately.
 pub async fn check_and_reschedule(handle: &SchedulerHandle) {
+    let _busy = Busy::new();
     let now = Local::now();
 
     // Auto-stop alarms ringing longer than their configured duration.
@@ -649,6 +702,7 @@ async fn run_command(argv: &[&str]) -> anyhow::Result<()> {
 /// calls it directly so snoozing a one-time alarm does not trigger
 /// [`dismiss`]'s "disable it" logic; a snoozed alarm comes back.
 async fn stop_ringing(ringing: &RingingMap, alarm_id: Uuid) {
+    let _busy = Busy::new();
     let entry = ringing.borrow_mut().remove(&alarm_id);
     if let Some(entry) = entry {
         if let Err(err) = entry.session.stop().await {
@@ -750,6 +804,59 @@ mod tests {
 
     fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> DateTime<Local> {
         Local.with_ymd_and_hms(y, m, d, h, min, 0).unwrap()
+    }
+
+    #[test]
+    fn restart_waits_for_every_alarm_nearby() {
+        let now = at(2026, 8, 22, 6, 0);
+        let mut alarm = Alarm::new("Work", NaiveTime::from_hms_opt(7, 0, 0).unwrap());
+        alarm.early_dismissal_window_minutes = 30;
+        let near = |alarm: &Alarm, now| {
+            !no_alarm_near(std::slice::from_ref(alarm), &TriggerTracker::new(), now)
+        };
+        assert!(!near(&alarm, now));
+        assert!(!near(&alarm, at(2026, 8, 22, 6, 24)));
+        assert!(near(&alarm, at(2026, 8, 22, 6, 25)));
+        assert!(near(&alarm, at(2026, 8, 22, 6, 45)));
+
+        alarm.early_dismissal_window_minutes = 0;
+        assert!(!near(&alarm, at(2026, 8, 22, 6, 54)));
+        assert!(near(&alarm, at(2026, 8, 22, 6, 55)));
+
+        let disabled = Alarm { enabled: false, ..alarm.clone() };
+        assert!(!near(&disabled, at(2026, 8, 22, 6, 59)));
+
+        alarm.snoozed_until = Some(at(2026, 8, 22, 9, 0));
+        assert!(near(&alarm, now));
+        assert!(no_alarm_near(&[], &TriggerTracker::new(), now));
+    }
+
+    #[test]
+    fn restart_waits_for_a_trigger_that_passed_but_was_not_polled() {
+        let alarm = Alarm::new("Work", NaiveTime::from_hms_opt(7, 0, 0).unwrap());
+        let alarms = [alarm];
+        let mut tracker = TriggerTracker::new();
+        tracker.sync(&alarms, at(2026, 8, 22, 6, 0));
+        let late = at(2026, 8, 22, 7, 0) + chrono::Duration::seconds(2);
+        assert!(!no_alarm_near(&alarms, &tracker, late));
+        tracker.poll(&alarms, late);
+        assert!(no_alarm_near(&alarms, &tracker, late));
+    }
+
+    #[test]
+    fn restart_waits_for_work_in_progress() {
+        let dir = std::env::temp_dir().join(format!("cajole-restart-{}", Uuid::new_v4()));
+        let handle = SchedulerHandle::new(
+            dir.join("alarms.json"),
+            empty_ringing(),
+            Rc::new(RefCell::new(TriggerTracker::new())),
+            |_| {},
+        );
+        assert!(handle.is_safe_to_restart());
+        let busy = Busy::new();
+        assert!(!handle.is_safe_to_restart());
+        drop(busy);
+        assert!(handle.is_safe_to_restart());
     }
 
     fn empty_ringing() -> RingingMap {

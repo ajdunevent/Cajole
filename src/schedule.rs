@@ -210,6 +210,12 @@ impl TriggerTracker {
         self.next.remove(&id);
     }
 
+    /// The remembered trigger, which stays in the past from the ring time until
+    /// the next [`TriggerTracker::poll`].
+    pub fn pending(&self, id: Uuid) -> Option<DateTime<Local>> {
+        self.next.get(&id).copied()
+    }
+
     /// Aligns the tracker with the current alarm set: starts tracking new
     /// alarms (computing their first trigger) and stops tracking removed or
     /// disabled ones.
@@ -246,7 +252,11 @@ impl TriggerTracker {
             };
             if now >= scheduled {
                 fired.push(alarm.id);
-                if let Some(next) = next_trigger(alarm, now) {
+                // A finished snooze is still set here, and as the next trigger
+                // it would ring the alarm again at the next poll.
+                let snoozed_until = alarm.snoozed_until.filter(|until| *until > now);
+                let alarm = Alarm { snoozed_until, ..alarm.clone() };
+                if let Some(next) = next_trigger(&alarm, now) {
                     self.next.insert(alarm.id, next);
                 } else {
                     self.next.remove(&alarm.id);
@@ -266,6 +276,23 @@ mod tests {
 
     fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> DateTime<Local> {
         Local.with_ymd_and_hms(y, m, d, h, min, 0).unwrap()
+    }
+
+    #[test]
+    fn a_finished_snooze_fires_once() {
+        let now = at(2026, 8, 24, 7, 9);
+        let mut alarm = Alarm::new("Work", chrono::NaiveTime::from_hms_opt(7, 0, 0).unwrap());
+        alarm.repeat = RepeatDays::EVERY_DAY;
+        alarm.snoozed_until = Some(now);
+        let mut tracker = TriggerTracker::new();
+        tracker.sync(std::slice::from_ref(&alarm), at(2026, 8, 24, 7, 0));
+        assert_eq!(tracker.poll(std::slice::from_ref(&alarm), now), vec![alarm.id]);
+
+        alarm.snoozed_until = None;
+        let later = now + chrono::Duration::seconds(5);
+        tracker.sync(std::slice::from_ref(&alarm), later);
+        assert!(tracker.poll(std::slice::from_ref(&alarm), later).is_empty());
+        assert_eq!(tracker.pending(alarm.id), Some(at(2026, 8, 25, 7, 0)));
     }
 
     #[test]

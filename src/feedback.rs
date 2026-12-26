@@ -197,8 +197,11 @@ impl DirectPlayback {
                             );
                         }
                     }
-                    // No pause between loops: `paplay`'s playback time paces
-                    // the loop, and a spawn failure above breaks out.
+                    // `paplay` exits at once without a sound server. Playback
+                    // starts if the server comes back during the alarm.
+                    if !subprocess.is_successful() {
+                        glib::timeout_future_seconds(1).await;
+                    }
                 }
                 *current.borrow_mut() = None;
             })

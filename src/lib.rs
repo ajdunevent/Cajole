@@ -13,6 +13,7 @@ pub mod autostart;
 pub mod display;
 pub mod draft;
 pub mod feedback;
+pub mod handover;
 pub mod haptic;
 pub mod holiday;
 pub mod lock_watch;
