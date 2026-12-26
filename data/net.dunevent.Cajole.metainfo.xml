@@ -72,6 +72,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.2.2" date="2026-12-26">
+      <description>
+        <p>Fixed a loading card staying in the Phosh overview after closing Cajole soon after opening it</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-25">
       <description>
         <ul>

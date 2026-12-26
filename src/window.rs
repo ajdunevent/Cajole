@@ -241,6 +241,13 @@ fn build_window(app: &adw::Application, ui: &Ui, opened_by_ring: bool) -> Ctx {
         }),
     };
 
+    // Phosh and GNOME Shell match a window to its launcher by this name, for
+    // which GTK uses `UI_APP_ID`. GTK ignores a name set before the map.
+    window.connect_map(|window| {
+        if let Some(toplevel) = window.surface().and_downcast::<gdk4_wayland::WaylandToplevel>() {
+            toplevel.set_application_id(APP_ID);
+        }
+    });
     window.connect_is_active_notify({
         let shell = ctx.shell.clone();
         move |window| {
@@ -530,14 +537,11 @@ pub fn run_ui() -> glib::ExitCode {
         .expect("failed to load bundled cajole.gresource — build.rs should have compiled this");
     gio::resources_register(&resource);
 
-    // GTK takes the Wayland app ID from the program name, which defaults to
-    // the binary name. Phosh logs "Could not find application for app-id
-    // 'cajole'" otherwise.
+    // Older GTK takes the window's app ID from the program name.
     glib::set_prgname(Some(APP_ID));
 
     // A separate application ID from the background process, which owns
-    // `APP_ID` on the bus. The window still gets `APP_ID` through the program
-    // name above.
+    // `APP_ID` on the bus. `build_window` gives the window `APP_ID`.
     let app = adw::Application::builder()
         .application_id(UI_APP_ID)
         .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)

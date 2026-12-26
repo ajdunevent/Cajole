@@ -1,6 +1,6 @@
 [package]
 name = "cajole"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 authors = ["Cajole contributors"]
 license = "GPL-3.0-or-later"
@@ -24,6 +24,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 anyhow = "1"
 gtk4 = { version = "0.9", package = "gtk4", features = ["v4_10"] }
+gdk4-wayland = "0.9"
 adw = { version = "0.7", package = "libadwaita", features = ["v1_5"] }
 gio = "0.20"
 glib = "0.20"
